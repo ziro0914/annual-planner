@@ -5,7 +5,9 @@ import { defaultStart, emptyData, exampleGoals } from './sample'
 import { PREVIEW, StoreProvider, useStore } from './store'
 import { Dashboard } from './ui/Dashboard'
 import { Detail, Plan } from './ui/Plan'
+import { LoginForm, LoginPage } from './ui/Login'
 import { Settings } from './ui/Settings'
+import { Sheet } from './ui/Bits'
 import { Today } from './ui/Today'
 import './style.css'
 
@@ -31,12 +33,25 @@ function Welcome() {
 }
 
 function App() {
-  const { started, sample, closeSample, toast, data, saveFailed } = useStore()
+  const { started, sample, closeSample, toast, data, saveFailed, sync } = useStore()
+  const [login, setLogin] = useState(false)
   const [tab, setTab] = useState<Tab>(PREVIEW ? 'dash' : 'today')
   const [goalId, setGoalId] = useState<string | null>(null)
   const goal = data.goals.find((g) => g.id === goalId)
   useEffect(() => { window.scrollTo(0, 0) }, [tab, goalId])
-  if (!started) return <Welcome />
+  if (!started) {
+    if (sync.state === 'signedOut' && sync.ready) return <LoginPage />
+    if (!sync.ready) {
+      return (
+        <main className="welcome"><h1>연간 계획표</h1>
+          {sync.state === 'error' || sync.state === 'offline'
+            ? <><p>기록을 불러오지 못했어요. {sync.state === 'offline' ? '인터넷 연결을 확인해 주세요.' : '잠시 뒤 다시 시도해 주세요.'}</p><button className="btn primary" onClick={sync.now}>다시 시도</button></>
+            : <p role="status">기록을 불러오는 중이에요.</p>}
+        </main>
+      )
+    }
+    return <Welcome />
+  }
   const open = (g: Goal) => setGoalId(g.id)
   return (
     <div className="app">
@@ -46,9 +61,12 @@ function App() {
       ))}</nav>
       <main key={sample ? 's' : 'r'}>
         {sample && <div className="notice"><span>샘플 화면이에요. 오늘을 2027년 7월 20일로 가정했고, 여기서 바꾼 내용은 저장되지 않아요.</span>{!PREVIEW && <button className="btn" onClick={() => { closeSample(); setGoalId(null) }}>샘플 닫기</button>}</div>}
+        {!sample && sync.state === 'signedOut' && sync.ready && <div className="notice"><span>로그인하면 다른 기기와 기록이 이어져요.</span><button className="btn" onClick={() => setLogin(true)}>로그인</button></div>}
+        {!sample && sync.state === 'error' && <div className="notice" role="alert"><span>동기화하지 못했어요. 기록은 이 기기에 안전하게 있어요.</span><button className="btn" onClick={sync.now}>다시 시도</button></div>}
         {saveFailed && <div className="notice" role="alert">이 브라우저에 저장하지 못했어요. 설정에서 백업 파일을 저장해 주세요.</div>}
         {goal ? <Detail goal={goal} back={() => setGoalId(null)} /> : tab === 'today' ? <Today open={open} /> : tab === 'dash' ? <Dashboard open={open} /> : tab === 'plan' ? <Plan open={open} /> : <Settings />}
       </main>
+      {login && sync.state === 'signedOut' && <Sheet title="로그인" onClose={() => setLogin(false)}><LoginForm onDone={() => setLogin(false)} /></Sheet>}
       <div className="toast-area" role="status">{toast && <div className="toast">{toast.text}<button onClick={toast.undo}>되돌리기</button></div>}</div>
     </div>
   )

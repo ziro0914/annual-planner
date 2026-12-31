@@ -1,7 +1,12 @@
 import { addDays, eachDay, seoulDate } from './engine/dates'
 import type { Data, Entry, Goal } from './engine/types'
 
-export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
+let lastId = 0
+/** 앞은 무작위, 뒤 8자리는 만든 시각. 뒤 8자리로 만든 순서를 알 수 있다 */
+export const uid = () => {
+  lastId = Math.max(lastId + 1, Date.now())
+  return Math.random().toString(36).slice(2, 10) + lastId.toString(36).padStart(8, '0')
+}
 export const emptyData = (): Data => ({ version: 1, goals: [], entries: [], rests: [] })
 
 export const blankGoal = (start: string): Goal => ({
