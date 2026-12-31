@@ -153,3 +153,6 @@ fieldset { border: 0; padding: 0; display: grid; gap: 8px; min-width: 0 } legend
   .page { padding: 28px 32px } .toast-area { bottom: 24px; left: 176px }
 }
 @media (min-width: 1240px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+.guide { padding-left: 1.3em; display: grid; gap: 12px } .guide li > span { display: block } .guide .btn { margin-top: 8px }
+.guide code { display: block; margin-top: 8px; padding: 10px; border-radius: 8px; background: var(--bg); font-size: .8125rem; overflow-wrap: anywhere; user-select: all }
+.dev { flex: 1; padding: 8px 0 } .dev small { display: block } .btn:disabled { opacity: .5; cursor: default }

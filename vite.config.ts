@@ -24,6 +24,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     plugins: [react(), VitePWA({
+      workbox: { globIgnores: ['**/widget.js'] },
       registerType: 'autoUpdate',
       manifest: {
         name: '연간 계획표', short_name: '계획표', lang: 'ko', display: 'standalone', start_url: './', scope: './',

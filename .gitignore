@@ -4,3 +4,4 @@ dist-preview
 .env*
 !.env.example
 *.local
+public/widget.js

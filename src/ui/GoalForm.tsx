@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { KIND_LABEL, type PeriodKind } from '../engine/dates'
 import type { Goal, GoalType, History } from '../engine/types'
+import { DRINK_WORDS, words } from '../engine/calendar'
 import { blankGoal, defaultStart, uid } from '../sample'
 import { putGoal, useStore } from '../store'
 import { Sheet } from './Bits'
@@ -33,6 +34,7 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
   const [steps, setSteps] = useState(goal?.steps.length ? goal.steps : [{ id: uid(), title: '', doneOn: null }])
   const [mFrom, setFrom] = useState(goal?.measure ? String(goal.measure.from) : '')
   const [mTo, setTo] = useState(goal?.measure ? String(goal.measure.to) : '')
+  const [cal, setCal] = useState(goal?.calendar ? { include: goal.calendar.include.join(', '), exclude: goal.calendar.exclude.join(', '), calendars: goal.calendar.calendars.join(', ') } : null)
   const [from, setFromDate] = useState(today)
   const [error, setError] = useState('')
 
@@ -47,7 +49,7 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const out: Goal = { ...g, name: g.name.trim(), icon: g.icon.trim() || '⭐️', unit: g.unit.trim(), rules: [], habit: null, steps: [], measure: null }
+    const out: Goal = { ...g, name: g.name.trim(), icon: g.icon.trim() || '⭐️', unit: g.unit.trim(), rules: [], habit: null, steps: [], measure: null, calendar: null }
     const at = changed ? from : g.start
     if (!out.name) return setError('이름을 적어 주세요.')
     if (out.end && out.end < out.start) return setError('종료일이 시작일보다 빨라요.')
@@ -60,6 +62,10 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
         out.rules.push({ period: k, targets: push(goal?.rules.find((r) => r.period === k)?.targets ?? [], v, at, g.start) })
       }
       if (!out.rules.length) return setError('기간을 하나 이상 골라 주세요.')
+      if (cal) {
+        out.calendar = { include: words(cal.include), exclude: words(cal.exclude), calendars: words(cal.calendars) }
+        if (!out.calendar.include.length) return setError('캘린더에서 찾을 단어를 하나 이상 적어 주세요.')
+      }
     } else if (g.type === 'habit') {
       const v = Number(min), s = Number(rate)
       if (!(v > 0)) return setError('하루 최소량은 0보다 커야 해요.')
@@ -74,7 +80,12 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
       if (a === b) return setError('시작값과 목표값이 같으면 진행률을 계산할 수 없어요.')
       out.measure = { from: a, to: b }
     }
-    update(putGoal(out), goal ? '수정했어요' : '목표를 추가했어요')
+    // 연동을 끄면 앞으로의 일정은 빼고, 지나간 기록은 남긴다
+    const stopped = !!goal?.calendar && !out.calendar
+    update((d) => {
+      const next = putGoal(out)(d)
+      return stopped ? { ...next, entries: next.entries.filter((x) => !(x.goalId === out.id && x.source === 'calendar' && x.date > today)) } : next
+    }, goal ? '수정했어요' : '목표를 추가했어요')
     onClose()
   }
 
@@ -102,6 +113,14 @@ export function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }
               )
             })}
             <label className="tick"><input type="checkbox" checked={g.oncePerDay} onChange={(e) => set({ oncePerDay: e.target.checked })} />같은 날 여러 번이어도 1회로 세기</label>
+            <label className="tick"><input type="checkbox" checked={!!cal} onChange={() => setCal(cal ? null : { include: g.name.trim(), exclude: '', calendars: '' })} />캘린더 일정을 자동으로 세기</label>
+            {cal && <>
+              <label>제목에 이 단어가 있으면 세기<textarea rows={2} value={cal.include} placeholder="회식, 술약속" onChange={(e) => setCal({ ...cal, include: e.target.value })} /><small>쉼표로 나눠 적어요. 한 글자 단어는 제목이 똑같을 때만 세요.</small></label>
+              <button type="button" className="btn" onClick={() => setCal({ ...cal, include: words(`${cal.include},${DRINK_WORDS.join()}`).join(', ') })}>술자리 단어 넣기</button>
+              <label>이 단어가 있으면 빼기 (선택)<input value={cal.exclude} onChange={(e) => setCal({ ...cal, exclude: e.target.value })} /></label>
+              <label>캘린더 이름 (선택)<input value={cal.calendars} placeholder="비워 두면 모든 캘린더" onChange={(e) => setCal({ ...cal, calendars: e.target.value })} /></label>
+              <small>설정에서 아이폰 위젯을 연결해야 세기 시작해요.</small>
+            </>}
           </fieldset>
         )}
         {g.type === 'habit' && (

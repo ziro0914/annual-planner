@@ -1,3 +1,4 @@
+import type { CalendarRule } from './calendar'
 import type { PeriodKind } from './dates'
 
 export type GoalType = 'limit' | 'habit' | 'total' | 'milestone' | 'measure'
@@ -27,6 +28,8 @@ export interface Goal {
   habit: { min: History; daysPerWeek: number; successRate: number } | null
   steps: Step[] // milestone
   measure: { from: number; to: number } | null
+  /** 아이폰 캘린더에서 자동으로 셀 일정. 예전에 만든 목표에는 없을 수 있다 */
+  calendar?: CalendarRule | null
 }
 
 export interface Entry {

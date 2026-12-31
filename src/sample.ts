@@ -1,4 +1,5 @@
 import { addDays, eachDay, seoulDate } from './engine/dates'
+import { DRINK_WORDS } from './engine/calendar'
 import type { Data, Entry, Goal } from './engine/types'
 
 let lastId = 0
@@ -12,7 +13,7 @@ export const emptyData = (): Data => ({ version: 1, goals: [], entries: [], rest
 export const blankGoal = (start: string): Goal => ({
   id: uid(), type: 'habit', name: '', icon: '⭐️', color: 1, category: '', unit: '분', start, end: null, memo: '',
   parentId: null, archived: false, integer: false, oncePerDay: false, rules: [],
-  habit: { min: [{ from: start, value: 10 }], daysPerWeek: 7, successRate: 0.8 }, steps: [], measure: null,
+  habit: { min: [{ from: start, value: 10 }], daysPerWeek: 7, successRate: 0.8 }, steps: [], measure: null, calendar: null,
 })
 
 const rule = (period: Goal['rules'][number]['period'], value: number, from: string) => ({ period, targets: [{ from, value }] })
@@ -22,6 +23,7 @@ export function exampleGoals(start: string): Goal[] {
   return [
     { ...b, id: uid(), name: '운동 10분', icon: '🏃', color: 1, category: '건강' },
     { ...b, id: uid(), type: 'limit', name: '술약속', icon: '🍺', color: 2, category: '건강', unit: '회', integer: true, oncePerDay: true, habit: null,
+      calendar: { include: DRINK_WORDS, exclude: [], calendars: [] },
       rules: [rule('week', 1, start), rule('month', 4, start), rule('year', 40, start)] },
     { ...b, id: uid(), type: 'total', name: '책 읽기', icon: '📚', color: 3, category: '성장', unit: '권', integer: true, habit: null,
       rules: [rule('month', 2, start), rule('year', 24, start)] },

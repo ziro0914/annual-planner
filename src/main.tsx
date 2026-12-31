@@ -35,7 +35,7 @@ function Welcome() {
 function App() {
   const { started, sample, closeSample, toast, data, saveFailed, sync } = useStore()
   const [login, setLogin] = useState(false)
-  const [tab, setTab] = useState<Tab>(PREVIEW ? 'dash' : 'today')
+  const [tab, setTab] = useState<Tab>(() => (location.hash === '#dash' || PREVIEW ? 'dash' : 'today'))
   const [goalId, setGoalId] = useState<string | null>(null)
   const goal = data.goals.find((g) => g.id === goalId)
   useEffect(() => { window.scrollTo(0, 0) }, [tab, goalId])
